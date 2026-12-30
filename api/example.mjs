@@ -6,7 +6,7 @@ const client = createClient({ username: "your-96-username" });
 console.log(client.product);
 console.log(client.oneLogin());
 console.log(await client.freshApproval({
-  action: "export", target: "item-reference-1",
+  action: "export-report", target: "item-reference-1",
 }));
 console.log(client.validateSealedEnvelope({
   product: "security96", version: 1, ref: "item-reference-1",
