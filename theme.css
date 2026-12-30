@@ -140,3 +140,31 @@ footer p{text-align:center;margin:0;padding:0 20px}
   .btnx{display:block;text-align:center}
   .foot nav{margin-left:0}
 }
+
+/* Frontend audit: accessible controls and predictable responsive check form */
+.skip-link{position:absolute;top:10px;left:12px;transform:translateY(-180%);z-index:30;background:var(--gold-bright);padding:12px;color:var(--navy);border-radius:6px}
+.skip-link:focus{transform:none}
+.hero{text-align:left;padding:48px 40px}
+.hero::before{display:none}
+.hero h1,.hero p{margin-left:0}
+.badges{justify-content:flex-start}
+.check-form{max-width:620px;gap:20px}
+.field{display:grid;gap:8px}
+.field label{font-weight:700;color:#fff}
+.field-hint{font-size:.9rem;color:var(--on-navy-muted);margin:0}
+.field-hint code{overflow-wrap:anywhere}
+.check-form .secondary-btn{border:1px solid var(--gold);background:transparent;color:var(--gold-bright);box-shadow:none}
+#code-out{padding:0;word-break:normal}
+#code-out a,#check-result a{color:var(--gold-bright);text-decoration:underline}
+#check-result h3{color:#fff;margin-top:20px;overflow-wrap:anywhere}
+.result-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0}
+.result-counts div{background:var(--navy2);border-radius:8px;text-align:center;padding:12px 4px;text-transform:capitalize;overflow-wrap:anywhere}
+.result-counts strong{display:block;color:#fff;font-size:1.5rem}
+.finding{background:var(--navy2);border:1px solid var(--navy3);border-radius:10px;padding:14px;margin:8px 0}
+.finding h4{margin:0 0 8px;color:#fff}
+.finding p{margin:0;overflow-wrap:anywhere}
+.perm{min-height:44px;align-items:flex-start}
+.perm input{width:22px;height:22px}
+.nav-links a{min-height:44px;display:inline-flex;align-items:center}
+@media(max-width:900px){.nav{position:relative}html{scroll-padding-top:12px}section[id]{scroll-margin-top:12px}.nav-in{flex-wrap:wrap}.nav-links{flex-wrap:wrap}}
+@media(max-width:640px){.hero{padding:28px 20px}.hero h1{padding:0}.result-counts{grid-template-columns:1fr 1fr}}

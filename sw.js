@@ -1,8 +1,8 @@
-const CACHE = "security96-v17";
+const CACHE = "security96-v19-r1";
 const ASSETS = ["./", "index.html", "features.html", "privacy.html",
-  "terms.html", "support.html", "app.js?v=20261226e", "theme.css?v=20261226e",
-  "manifest.json", "icon.svg", "dashboard.html",
-  "admin.html", "dashboard.js?v=20261226e"];
+  "terms.html", "support.html", "app.js?v=20261231-r1", "theme.css?v=20261230-ui1",
+  "report-store.js?v=20261231-r1", "manifest.json", "icon.svg", "dashboard.html",
+  "admin.html", "dashboard.js?v=20261231-r1"];
 self.addEventListener("install", (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));
@@ -10,7 +10,7 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k.startsWith("security96-") && k !== CACHE).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -22,7 +22,7 @@ self.addEventListener("fetch", (e) => {
   // Pages always come fresh from the network; cache is offline fallback only.
   e.respondWith(
     fetch(e.request).catch(async () =>
-      (await caches.match(e.request)) ||
+      (await (await caches.open(CACHE)).match(e.request)) ||
       new Response("You are offline. Please reconnect and try again.",
         { status: 503, headers: { "content-type": "text/plain; charset=utf-8" } }))
   );

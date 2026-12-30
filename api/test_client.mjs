@@ -42,13 +42,13 @@ check("bad username refused", () =>
   throwsCode(() => oneLoginDescriptor({ username: "x" }), "bad_username"));
 await checkAsync("fresh-approval descriptor binds product/action/target", async () => {
   const d = await freshApprovalDescriptor({
-    username: "test.user", action: "export", target: "item-reference-1" });
+    username: "test.user", action: "export-report", target: "item-reference-1" });
   assert.equal(d.product, "security96");
   assert.match(d.digest, /^[0-9a-f]{64}$/);
   assert.equal(d.requiresFreshApproval, true);
   assert.equal(d.productionReady, false);
   const other = await freshApprovalDescriptor({
-    username: "test.user", action: "export", target: "item-reference-2" });
+    username: "test.user", action: "export-report", target: "item-reference-2" });
   assert.notEqual(d.digest, other.digest);
 });
 await checkAsync("fresh-approval refuses bad action/target", async () => {
@@ -56,7 +56,7 @@ await checkAsync("fresh-approval refuses bad action/target", async () => {
     freshApprovalDescriptor({ username: "test.user", action: "Bad Action", target: "item-1" }),
     (e) => e.code === "bad_action");
   await assert.rejects(
-    freshApprovalDescriptor({ username: "test.user", action: "export", target: "has space" }),
+    freshApprovalDescriptor({ username: "test.user", action: "export-report", target: "has space" }),
     (e) => e.code === "bad_target");
 });
 const good = {
