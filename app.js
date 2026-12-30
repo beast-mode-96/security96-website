@@ -6,14 +6,18 @@ const codeBtn=document.querySelector("#make-code");
 const codeOut=document.querySelector("#code-out");
 const out=document.querySelector("#check-result");
 let generation=0, downloadUrl=null;
-function validWebsite(input){
-  try{const u=new URL(input);return u.protocol==="https:"&&!u.username&&!u.password&&!u.hash&&!u.search&&u.pathname==="/" ? u.origin : null;}catch{return null}
-}
+const validWebsite=Security96Reports.origin;
 async function post(path,body){
   const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),30000);
   try{
-    const res=await fetch(CHECK_API+path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body),signal:controller.signal,redirect:"error"});
-    const data=await res.json().catch(()=>null);
+    const res=await fetch(CHECK_API+path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body),signal:controller.signal,redirect:"error",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer"});
+    const reader=res.body?.getReader();if(!reader)throw new Error("Invalid service response.");
+    let size=0;const chunks=[];
+    try{
+      while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>262144){void reader.cancel().catch(()=>{});throw new Error("Service response too large.");}chunks.push(value);}
+    }finally{reader.releaseLock();}
+    const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+    let data;try{data=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));}catch{throw new Error("Invalid service response.");}
     if(!res.ok)throw new Error(typeof data?.error==="string"?data.error:"The service refused the request. Check your details and try again.");
     if(!data||typeof data!=="object"||Array.isArray(data))throw new Error("Invalid service response.");
     return data;
@@ -55,11 +59,9 @@ if(form&&codeBtn){
     const controls=[...form.querySelectorAll("input,button")]; const prior=controls.map(c=>c.disabled);
     controls.forEach(c=>c.disabled=true);out.textContent="Checking your website…";out.setAttribute("aria-busy","true");
     try{
-      const data=await post("",{url,email:f.get("email"),ownership_code:f.get("ownership_code"),permission:true});
+      const data=Security96Reports.normalize(await post("",{url,email:f.get("email"),ownership_code:f.get("ownership_code"),permission:true}),url);
+      if(!data)throw new Error("The service did not return a complete, matching report.");
       const counts=data.counts;
-      if(typeof data.report_id!=="string"||!data.report_id||!counts||
-       !["high","medium","low","info"].every(k=>Number.isSafeInteger(counts[k])&&counts[k]>=0)||
-       !Array.isArray(data.findings)||data.findings.some(x=>!x||typeof x.title!=="string"||typeof x.fix!=="string"))throw new Error("The service did not return a complete report.");
       out.replaceChildren();
       const head=document.createElement("h3");head.textContent="Report "+data.report_id;out.append(head);
       const details=document.createElement("p");details.textContent=data.checked_at||"";out.append(details);
@@ -74,9 +76,7 @@ if(form&&codeBtn){
       }
       if(f.get("save_local")==="on"){
         try{
-          const key="security96-reports", existing=JSON.parse(localStorage.getItem(key)||"[]"), list=Array.isArray(existing)?existing:[];
-          list.unshift({target:data.target||url,report_id:data.report_id,checked_at:data.checked_at||"",counts,findings:data.findings});
-          localStorage.setItem(key,JSON.stringify(list.slice(0,50)));
+          if(!Security96Reports.add(localStorage,data))throw Error("report not saved");
           const link=document.createElement("a");link.href="dashboard.html";link.textContent="Report saved. Open My dashboard";out.append(link);
         }catch{const p=document.createElement("p");p.textContent="Browser storage is unavailable. Your report was not saved.";out.append(p)}
       }else{const p=document.createElement("p");p.textContent="Report was not saved on this device.";out.append(p)}

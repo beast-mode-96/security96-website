@@ -1,9 +1,9 @@
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
-const KEY="security96-reports";
+const KEY=Security96Reports.key;
 const CHECK_API="https://security96-check.sultanramzanrana.workers.dev/";
-function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(v)?v:[]}catch{return[]}}
-function save(v){try{localStorage.setItem(KEY,JSON.stringify(v.slice(0,50)));return true}catch{return false}}
+function load(){try{return Security96Reports.list(localStorage)}catch{return[]}}
+function save(v){try{return Security96Reports.write(localStorage,v)}catch{return false}}
 function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
 function render(){
  const reports=load();const box=document.getElementById("reports");if(!box)return;
@@ -30,7 +30,7 @@ function render(){
    const dl=el("button","Download report","btn");dl.type="button";
    dl.addEventListener("click",()=>download([r],"security96-report-"+(r.report_id||i)+".json"));
    const del=el("button","Delete","btn");del.type="button";
-   del.addEventListener("click",()=>{const v=load();v.splice(i,1);if(save(v)){render();message("Report deleted.");}else message("Report could not be deleted.");});
+   del.addEventListener("click",()=>{try{if(Security96Reports.remove(localStorage,r)){render();message("Report deleted.");}else message("Report could not be deleted.");}catch{message("Report could not be deleted.");}});
    actions.append(dl,document.createTextNode(" "),del);c.append(actions);box.append(c);
  });
 }
@@ -50,12 +50,13 @@ async function service(){
  try{
    // A bad address is refused before any check runs; a clear refusal
    // proves the ownership service is answering.
-   const res=await fetch(CHECK_API+"ownership-code",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({url:"not-a-url"})});
+   const res=await fetch(CHECK_API+"ownership-code",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({url:"not-a-url"}),redirect:"error",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(10000)});
    const data=await res.json().catch(()=>({}));
-   if(res.status===400){s.textContent="Live";if(d)d.textContent="Ownership code service is live and answering. Owners can make a code and run a check.";}
+   if(res.status===400){s.textContent="Responding";if(d)d.textContent="The ownership endpoint refused an invalid address as expected. This does not prove a complete website check or MSR integration." ;}
    else{s.textContent="Check";if(d)d.textContent="Service answered: "+(data.error||res.status);}
  }catch{s.textContent="Offline";if(d)d.textContent="Service could not be reached. Check the connection and try again.";}
 }
 const re=document.getElementById("recheck-service");
 if(re)re.addEventListener("click",service);
+window.addEventListener("storage",event=>{if(event.key===KEY||event.key===null)render();});
 render();service();

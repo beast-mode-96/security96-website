@@ -24,7 +24,7 @@ try{
     const cdp=await page.context().newCDPSession(page);
     await cdp.send('DOMStorage.enable');
 
-    let checks=0, generated=0;
+    let checks=0, generated=0, mismatch=false;
     const api='https://security96-check.sultanramzanrana.workers.dev/';
     await page.route('**/*',async route=>{
       const url=route.request().url();
@@ -39,7 +39,7 @@ try{
       }
       checks++;
       assert.equal(body.permission,true);assert.equal(body.url,'https://example.invalid');assert.ok(body.ownership_code);
-      return route.fulfill({status:200,headers,json:{report_id:'fixture-report',checked_at:'fixture date',target:body.url,counts:{high:1,medium:0,low:0,info:0},findings:[{severity:'high',title:'Fixture finding',fix:'Fixture fix'}]}});
+      return route.fulfill({status:200,headers,json:{report_id:'fixture-report',checked_at:'fixture date',target:mismatch?"https://wrong.invalid":body.url,counts:{high:1,medium:0,low:0,info:0},findings:[{severity:'high',title:'Fixture finding',fix:'Fixture fix'}]}});
     });
     await page.goto(base+'/index.html');
     await page.getByLabel('Website address').fill('https://example.invalid');
@@ -60,11 +60,21 @@ try{
     assert.equal(entries.some(([key])=>key==='security96-reports'),false);
     await page.getByRole('button',{name:'Generate ownership code'}).click();
     await waitForValue(()=>page.locator('#ownership-code').inputValue(),'fixture-code-3');
+    mismatch=true;
+    await page.getByLabel('This is my website',{exact:false}).check();
+    await page.getByLabel('Save this report',{exact:false}).check();
+    await page.getByRole('button',{name:'Check my website',exact:true}).click();
+    await waitForValue(async()=> (await page.locator('#check-result').textContent()).includes('matching report'),true);
+    const rejected=await cdp.send('DOMStorage.getDOMStorageItems',{storageId:{securityOrigin:base,isLocalStorage:true}});
+    assert.equal(rejected.entries.some(([key])=>key==='security96-reports'),false);
+    mismatch=false;
+    await page.getByRole('button',{name:'Generate ownership code'}).click();
+    await waitForValue(()=>page.locator('#ownership-code').inputValue(),'fixture-code-4');
     await page.getByLabel('This is my website',{exact:false}).check();
     await page.getByLabel('Save this report',{exact:false}).check();
     await page.getByRole('button',{name:'Check my website',exact:true}).click();
     await page.getByRole('link',{name:'Report saved. Open My dashboard'}).waitFor();
-    assert.equal(checks,2);
+    assert.equal(checks,3);
     const {cssContentSize,cssLayoutViewport}=await cdp.send('Page.getLayoutMetrics');
     assert.ok(cssContentSize.width<=cssLayoutViewport.clientWidth, 'horizontal overflow at '+width+'px');
     await page.screenshot({path:'frontend-report-'+width+'.png',fullPage:true});
