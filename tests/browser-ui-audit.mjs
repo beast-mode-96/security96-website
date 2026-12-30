@@ -4,12 +4,25 @@ import { spawn } from 'node:child_process';
 const port=18765,base='http://127.0.0.1:'+port;
 const server=spawn('python3',['-m','http.server',String(port),'--bind','127.0.0.1'],{stdio:'ignore'});
 let browser;
+// Locator reads do not require unsafe-eval in the page. Preserve CSP;
+// poll the observable result with a strict deadline instead of evaluating
+// a function string in the page's execution context.
+async function waitForValue(read,expected){
+  const deadline=Date.now()+5000;
+  let actual;
+  do { actual=await read();if(actual===expected)return;
+    await new Promise(resolve=>setTimeout(resolve,50));
+  }while(Date.now()<deadline);
+  assert.equal(actual,expected);
+}
 try{
   for(let i=0;i<100;i++){try{if((await fetch(base)).ok)break;}catch{}await new Promise(r=>setTimeout(r,50));}
-  browser=await chromium.launch({headless:true});
+  browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{})});
   for(const width of [360,1280]){
     const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:'block',acceptDownloads:true});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    const cdp=await page.context().newCDPSession(page);
+    await cdp.send('DOMStorage.enable');
 
     let checks=0, generated=0;
     const api='https://security96-check.sultanramzanrana.workers.dev/';
@@ -31,27 +44,29 @@ try{
     await page.goto(base+'/index.html');
     await page.getByLabel('Website address').fill('https://example.invalid');
     await page.getByRole('button',{name:'Generate ownership code'}).click();
-    await page.waitForFunction(()=>document.querySelector('#ownership-code').value==='fixture-code-1');
+    await waitForValue(()=>page.locator('#ownership-code').inputValue(),'fixture-code-1');
     await page.getByLabel('Website address').fill('https://second.invalid');
     assert.equal(await page.locator('#ownership-code').inputValue(),'');
     await page.getByLabel('Website address').fill('https://example.invalid');
     await page.getByRole('button',{name:'Generate ownership code'}).click();
-    await page.waitForFunction(()=>document.querySelector('#ownership-code').value==='fixture-code-2');
+    await waitForValue(()=>page.locator('#ownership-code').inputValue(),'fixture-code-2');
     await page.getByLabel('Contact email').fill('fixture@example.invalid');
     await page.getByRole('button',{name:'Check my website',exact:true}).click();
     assert.equal(checks,0);
     await page.getByLabel('This is my website',{exact:false}).check();
     await page.getByRole('button',{name:'Check my website',exact:true}).click();
-    await page.waitForFunction(()=>document.querySelector('#check-result').textContent.includes('not saved'));
-    assert.equal(await page.evaluate(()=>localStorage.getItem('security96-reports')),null);
+    await waitForValue(async()=> (await page.locator('#check-result').textContent()).includes('not saved'),true);
+    const {entries}=await cdp.send('DOMStorage.getDOMStorageItems',{storageId:{securityOrigin:base,isLocalStorage:true}});
+    assert.equal(entries.some(([key])=>key==='security96-reports'),false);
     await page.getByRole('button',{name:'Generate ownership code'}).click();
-    await page.waitForFunction(()=>document.querySelector('#ownership-code').value==='fixture-code-3');
+    await waitForValue(()=>page.locator('#ownership-code').inputValue(),'fixture-code-3');
     await page.getByLabel('This is my website',{exact:false}).check();
     await page.getByLabel('Save this report',{exact:false}).check();
     await page.getByRole('button',{name:'Check my website',exact:true}).click();
     await page.getByRole('link',{name:'Report saved. Open My dashboard'}).waitFor();
     assert.equal(checks,2);
-    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    const {cssContentSize,cssLayoutViewport}=await cdp.send('Page.getLayoutMetrics');
+    assert.ok(cssContentSize.width<=cssLayoutViewport.clientWidth, 'horizontal overflow at '+width+'px');
     await page.screenshot({path:'frontend-report-'+width+'.png',fullPage:true});
     await page.getByRole('link',{name:'Report saved. Open My dashboard'}).click();
     assert.equal(await page.locator('#stat-reports').textContent(),'1');
@@ -61,6 +76,7 @@ try{
     assert.equal(await page.locator('#stat-reports').textContent(),'0');
     assert.equal(await page.getByRole('button',{name:'Delete reports in this browser'}).isDisabled(),true);
     assert.deepEqual(errors,[]);
+    await cdp.detach();
     await page.close();
   }
   console.log('Mobile and desktop UI checks passed');
