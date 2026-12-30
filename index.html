@@ -24,16 +24,16 @@
 <meta name="theme-color" content="#061633">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; object-src 'none'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://security96-check.sultanramzanrana.workers.dev; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self' mailto:">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="preload" as="style" href="theme.css?v=20261226e"><link rel="stylesheet" href="theme.css?v=20261226e"></head>
-<body>
+<link rel="preload" as="style" href="theme.css?v=20261230-ui1"><link rel="stylesheet" href="theme.css?v=20261230-ui1"></head>
+<body><a class="skip-link" href="#main">Skip to content</a>
 <header class="nav"><div class="nav-in">
 <a class="brand" href="./"><img src="icon.svg" alt=""><span>96</span> Security</a>
 <nav class="nav-links" aria-label="Primary"><a href="#report">Latest report</a><a href="#how">How it works</a><a href="features.html">Features</a><a href="https://msr4096.com/projects.html">Projects</a><a href="https://msr4096.com/blog/index.html">Blog</a><a href="dashboard.html">My dashboard</a><a class="btn" href="#check">Check my website</a></nav></div></header>
 
-<main class="wrap">
+<main class="wrap" id="main" tabindex="-1">
 <div class="hero">
-<h1>Know your website is <span>safe</span>, before someone else finds out it is not.</h1>
-<p>96 Security checks a website for security weaknesses and gives a clear report: what is safe, what needs fixing, and the fix step for every point.</p>
+<h1>Find website security issues <span>before they become problems.</span></h1>
+<p>96 Security checks a website for security weaknesses and gives a clear report: what was checked, which issues were found, and the fix step for every finding.</p>
 <a class="btn" href="#check">Check my website — free</a>
 <div class="badges">
 <span class="badge">Written permission only</span>
@@ -44,7 +44,7 @@
 
 <section id="report">
 <h2>Latest report</h2>
-<p class="sub">Our own website, checked with 96 Security on 23 December 2026. <a href="/report/sample/">See a sample report</a></p>
+<p class="sub">Our own website, checked with 96 Security on 23 December 2026. <a href="sample.html">See a sample report</a></p>
 <div class="counts">
 <div class="count"><b>0</b><small>High</small></div>
 <div class="count"><b>0</b><small>Medium</small></div>
@@ -52,7 +52,7 @@
 <div class="count"><b>3</b><small>Info</small></div>
 </div>
 <div class="grid">
-<div class="card"><h3>Security headers</h3><p>All required security headers are present and correct.</p></div>
+<div class="card"><h3>Security headers</h3><p>The dated sample reported security headers; this is not a current security guarantee.</p></div>
 <div class="card"><h3>Private admin protected</h3><p>Real admin controls need fingerprint sign-in. Public pages show service status only.</p></div>
 <div class="card"><h3>Info points</h3><p>Info means a note, not a weakness: 3 notes were recorded and no high, medium or low weakness was found. Your own full report lists every point with its fix step.</p></div><div class="card"><h3>Safe checks only</h3><p>HTTPS, headers, exposed files and access control were checked gently, with permission.</p></div>
 </div></section>
@@ -71,16 +71,16 @@
 <h2>Check your website</h2>
 <p class="sub">Enter your website, confirm it is yours, and get your report here.</p>
 <form id="check-form" class="check-form">
-<input name="url" type="url" autocomplete="off" required placeholder="https://yourwebsite.com" aria-label="Website address">
-<input name="email" type="email" autocomplete="email" required placeholder="Your email" aria-label="Your email">
-<input name="ownership_code" type="text" autocomplete="off" required placeholder="Ownership code from your website" aria-label="Ownership code">
-<label class="perm"><input id="permission" name="permission" type="checkbox"> This is my website and I give written permission to check it.</label>
+<div class="field"><label for="website-url">Website address</label><input id="website-url" name="url" type="url" autocomplete="url" required placeholder="https://yourwebsite.com"></div>
+<div class="field"><label for="website-email">Contact email</label><input id="website-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com"></div>
+<div class="field"><label for="ownership-code">Ownership code</label><p class="field-hint" id="code-instructions">Generate a code, download the verification file and place it at <code>/.well-known/security96-verify.txt</code> on your website.</p>
+<button class="btn secondary-btn" type="button" id="make-code">Generate ownership code</button>
+<div id="code-out" role="status" aria-live="polite"></div>
+<input id="ownership-code" name="ownership_code" type="text" autocomplete="off" required aria-describedby="code-instructions" placeholder="Enter your ownership code"></div>
+<label class="perm"><input id="permission" name="permission" type="checkbox" required> This is my website and I give written permission to check it.</label>
+<label class="perm"><input name="save_local" type="checkbox"> Save this report in this browser (not recommended on shared devices).</label>
 <button class="btn" type="submit">Check my website</button>
 </form>
-<p class="sub">No code yet? Make one here, then place it on your website.</p>
-<p><button class="btn" type="button" id="make-code">Make my ownership code</button></p>
-<p id="code-out" aria-live="polite"></p>
-<p class="sub">Place the code in a file at <b>/.well-known/security96-verify.txt</b> on your website, then fill the form above with the same code.</p>
 <div id="check-result" aria-live="polite"></div>
 </div></section>
 <section id="deep-review">
@@ -89,7 +89,7 @@
 <div class="grid">
 <div class="card"><h3>Written agreement</h3><p>Scope, target and timing are agreed in writing before any deep check.</p></div>
 <div class="card"><h3>Your test accounts</h3><p>Login and access checks use test accounts you provide. Real customer data is never touched.</p></div>
-<div class="card"><h3>Nothing is broken</h3><p>No damage, no deletion, no taking your website down. Ever.</p></div>
+<div class="card"><h3>Controlled testing</h3><p>Tests are scoped to avoid disruption and destructive actions.</p></div>
 <div class="card"><h3>Full report</h3><p>Evidence, severity and a fix step for every finding, plus a retest after fixes.</p></div>
 </div>
 <p class="sub"><a class="btn" href="mailto:ceo@msr4096.com?subject=96%20Security%20deep%20review%20request">Email to request a deep review</a></p><p class="sub">Email: ceo@msr4096.com</p>
@@ -106,5 +106,5 @@
 </main>
 
 <footer><div class="wrap foot"><span>96 Security — part of the 96 Security Ecosystem.</span><nav class="foot-links" aria-label="Footer"><a href="dashboard.html">My dashboard</a><a href="features.html">Features</a><a href="https://msr4096.com/projects.html">Projects</a><a href="https://msr4096.com/blog/index.html">Blog</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="support.html">Support</a></nav></div></footer>
-<script src="app.js?v=20261226e" defer></script>
+<script src="app.js?v=20261230-ui1" defer></script>
 </body></html>
